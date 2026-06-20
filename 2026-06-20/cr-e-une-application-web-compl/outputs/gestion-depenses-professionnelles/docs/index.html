@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F2742">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dépenses Pro">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="application-name" content="Gestion des Dépenses Professionnelles">
+  <meta name="description" content="Gestion hors ligne des avances, dépenses et remboursements professionnels en DH.">
+  <title>Gestion des Dépenses Professionnelles</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="./icons/icon-120.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="./icons/icon-152.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="./icons/icon-167.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">PWA hors ligne · Dirham Marocain DH</p>
+      <h1>Gestion des Dépenses Professionnelles</h1>
+    </div>
+    <p class="install-hint">Sur iPhone : ouvrir avec Safari, toucher Partager, puis Sur l'écran d'accueil.</p>
+  </header>
+
+  <main>
+    <section class="offline-status online" id="connectionStatus">Application prête. Les données sont sauvegardées sur cet appareil.</section>
+
+    <section class="dashboard-grid" aria-label="Indicateurs financiers">
+      <article class="metric">
+        <span>Total argent reçu de l'entreprise</span>
+        <strong data-total="total_avances">0,00 DH</strong>
+      </article>
+      <article class="metric">
+        <span>Total dépensé avec l'argent de l'entreprise</span>
+        <strong data-total="depenses_entreprise">0,00 DH</strong>
+      </article>
+      <article class="metric">
+        <span>Total dépensé avec argent personnel</span>
+        <strong data-total="depenses_personnelles">0,00 DH</strong>
+      </article>
+      <article class="metric highlight">
+        <span>Montant à rembourser par l'entreprise</span>
+        <strong data-total="remboursement">0,00 DH</strong>
+      </article>
+      <article class="metric">
+        <span>Solde restant de l'argent de l'entreprise</span>
+        <strong data-total="solde_entreprise">0,00 DH</strong>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Avances</p>
+            <h2>Ajouter une avance</h2>
+          </div>
+        </div>
+        <form id="avanceForm">
+          <label>Date
+            <input type="date" name="date" required>
+          </label>
+          <label>Montant (DH)
+            <input type="number" name="montant" min="0" step="0.01" required>
+          </label>
+          <label>Commentaire
+            <textarea name="commentaire" rows="3" placeholder="Avance déplacement"></textarea>
+          </label>
+          <button class="button primary" type="submit">Ajouter l'avance</button>
+        </form>
+        <div class="list" id="avancesList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Dépenses</p>
+            <h2>Ajouter une dépense</h2>
+          </div>
+        </div>
+        <form class="quick-form" id="depenseForm">
+          <label>Date
+            <input type="date" name="date" required>
+          </label>
+          <label>Désignation
+            <input type="text" name="designation" placeholder="Carburant, péage, fournitures..." required>
+          </label>
+          <label>Catégorie
+            <input type="text" name="categorie" placeholder="Transport" required>
+          </label>
+          <label>Montant (DH)
+            <input type="number" name="montant" min="0" step="0.01" placeholder="300" required>
+          </label>
+          <label>Moyen de paiement
+            <select name="moyen_paiement" required>
+              <option value="Argent entreprise">Argent entreprise</option>
+              <option value="Argent personnel">Argent personnel</option>
+            </select>
+          </label>
+          <label>Facture ou photo du ticket
+            <input type="file" name="justificatif" accept=".pdf,.png,.jpg,.jpeg,.webp">
+          </label>
+          <button class="button primary" type="submit">Enregistrer la dépense</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Analyse</p>
+          <h2>Graphique mensuel des dépenses</h2>
+        </div>
+      </div>
+      <canvas id="monthlyChart" height="110"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Historique</p>
+          <h2>Toutes les dépenses</h2>
+        </div>
+        <div class="actions">
+          <button class="button" id="exportCsvButton" type="button">Exporter CSV</button>
+          <button class="button" id="printButton" type="button">Exporter PDF</button>
+        </div>
+      </div>
+
+      <form class="filters" id="filtersForm">
+        <label>Recherche
+          <input type="search" name="q" placeholder="Désignation ou catégorie">
+        </label>
+        <label>Date début
+          <input type="date" name="date_debut">
+        </label>
+        <label>Date fin
+          <input type="date" name="date_fin">
+        </label>
+        <label>Catégorie
+          <select name="categorie" id="categoryFilter">
+            <option value="">Toutes</option>
+          </select>
+        </label>
+        <label>Moyen de paiement
+          <select name="moyen">
+            <option value="">Tous</option>
+            <option value="Argent entreprise">Argent entreprise</option>
+            <option value="Argent personnel">Argent personnel</option>
+          </select>
+        </label>
+        <button class="button" type="submit">Filtrer</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Désignation</th>
+              <th>Catégorie</th>
+              <th>Paiement</th>
+              <th>Montant</th>
+              <th>Justificatif</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="depensesTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="report-totals">
+        <article class="total-card">
+          <span>Total payé par l'entreprise</span>
+          <strong data-report="entreprise">0,00 DH</strong>
+        </article>
+        <article class="total-card">
+          <span>Total payé personnellement</span>
+          <strong data-report="personnel">0,00 DH</strong>
+        </article>
+        <article class="total-card highlight">
+          <span>Montant à rembourser</span>
+          <strong data-report="remboursement">0,00 DH</strong>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
