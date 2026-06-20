@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Rapport hebdomadaire · Gestion des Dépenses Professionnelles{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">Rapport hebdomadaire</p>
+      <h2>Générer Rapport</h2>
+    </div>
+  </div>
+
+  <form class="filters report-form" method="get" action="{{ url_for('rapport') }}">
+    <label>Date début
+      <input type="date" name="date_debut" value="{{ data.date_debut or '' }}">
+    </label>
+    <label>Date fin
+      <input type="date" name="date_fin" value="{{ data.date_fin or '' }}">
+    </label>
+    <button class="button primary" type="submit">Générer Rapport</button>
+    <a class="button" href="{{ url_for('export_pdf', date_debut=data.date_debut, date_fin=data.date_fin) }}">Exporter PDF</a>
+    <a class="button" href="{{ url_for('export_excel', date_debut=data.date_debut, date_fin=data.date_fin) }}">Exporter Excel</a>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Désignation</th>
+          <th>Paiement</th>
+          <th>Montant</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for depense in data.rows %}
+          <tr>
+            <td>{{ depense.date|date_fr }}</td>
+            <td>{{ depense.designation }}</td>
+            <td><span class="badge">{{ depense.moyen_paiement }}</span></td>
+            <td class="amount">{{ depense.montant|dh }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="4" class="empty">Aucune dépense pour cette période.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="report-totals">
+    <article>
+      <span>Total payé par l'entreprise</span>
+      <strong>{{ data.total_entreprise|dh }}</strong>
+    </article>
+    <article>
+      <span>Total payé personnellement</span>
+      <strong>{{ data.total_personnel|dh }}</strong>
+    </article>
+    <article class="highlight">
+      <span>Montant à rembourser</span>
+      <strong>{{ data.remboursement|dh }}</strong>
+    </article>
+  </div>
+</section>
+{% endblock %}
